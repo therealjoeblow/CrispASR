@@ -29,10 +29,11 @@ jobs:
             -DGGML_NATIVE=OFF `
             -DGGML_AVX2=OFF `
             -DGGML_FMA=OFF `
-            -DCMAKE_CUDA_ARCHITECTURES=61
+            -DCMAKE_CUDA_ARCHITECTURES=61 `
+            -DCMAKE_CUDA_FLAGS="-allow-unsupported-compiler"
 
-      - name: Build crispasr CLI
-        run: cmake --build build --config Release --target crispasr-cli -j
+      - name: Build crispasr
+        run: cmake --build build --config Release -j
 
       - name: Package executable and CUDA runtime DLLs
         shell: pwsh
