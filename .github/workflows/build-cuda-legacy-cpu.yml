@@ -5,7 +5,7 @@ on:
 
 jobs:
   build-windows-cuda-legacy:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - name: Checkout repository with submodules
         uses: actions/checkout@v4
@@ -29,8 +29,7 @@ jobs:
             -DGGML_NATIVE=OFF `
             -DGGML_AVX2=OFF `
             -DGGML_FMA=OFF `
-            -DCMAKE_CUDA_ARCHITECTURES=61 `
-            -DCMAKE_CUDA_FLAGS="-allow-unsupported-compiler"
+            -DCMAKE_CUDA_ARCHITECTURES=61
 
       - name: Build crispasr
         run: cmake --build build --config Release -j
