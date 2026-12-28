@@ -21,8 +21,26 @@ jobs:
       - name: Setup MSVC developer environment
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Configure CMake (CUDA 12.6 + No AVX2/FMA/AVX512, No Tests)
+      - name: Disable AVX2/FMA in CrispASR CMakeLists and configure CMake
+        shell: pwsh
         run: |
+          $cmakeText = Get-Content CMakeLists.txt -Raw
+          # Detect any CrispASR-specific AVX2/FMA/LEGACY CMake options
+          $extraFlags = @()
+          foreach ($m in [regex]::Matches($cmakeText, 'option\(\s*(CRISPASR_[A-Z0-9_]*(?:AVX|FMA|SIMD|NATIVE|LEGACY)[A-Z0-9_]*)\s+"[^"]*"\s+(ON|OFF)')) {
+            $optName = $m.Groups[1].Value
+            $defaultVal = $m.Groups[2].Value
+            if ($optName -match 'LEGACY') {
+              $extraFlags += "-D$optName=ON"
+            } elseif ($defaultVal -eq 'ON') {
+              $extraFlags += "-D$optName=OFF"
+            }
+          }
+          # Strip any hardcoded MSVC /arch:AVX2 or /arch:AVX512 flags from CMakeLists.txt
+          $cmakeText = $cmakeText -replace '/arch:AVX(?:2|512)', ''
+          Set-Content CMakeLists.txt $cmakeText -NoNewline
+
+          Write-Host "Detected CrispASR SIMD flags: $($extraFlags -join ' ')"
           cmake -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DGGML_CUDA=ON `
@@ -34,7 +52,8 @@ jobs:
             -DCMAKE_CUDA_ARCHITECTURES=61 `
             -DCRISPASR_BUILD_TESTS=OFF `
             -DWHISPER_BUILD_TESTS=OFF `
-            -DBUILD_TESTING=OFF
+            -DBUILD_TESTING=OFF `
+            @extraFlags
 
       - name: Build CLI executable only
         shell: pwsh
