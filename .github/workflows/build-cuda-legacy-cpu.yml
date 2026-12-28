@@ -21,29 +21,48 @@ jobs:
       - name: Setup MSVC developer environment
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Configure CMake (CUDA + No AVX2/FMA, No Tests)
+      - name: Configure CMake (CUDA 12.6 + No AVX2/FMA/AVX512, No Tests)
         run: |
           cmake -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DGGML_CUDA=ON `
             -DGGML_NATIVE=OFF `
+            -DGGML_AVX=ON `
             -DGGML_AVX2=OFF `
             -DGGML_FMA=OFF `
+            -DGGML_AVX512=OFF `
             -DCMAKE_CUDA_ARCHITECTURES=61 `
+            -DCRISPASR_BUILD_TESTS=OFF `
             -DWHISPER_BUILD_TESTS=OFF `
             -DBUILD_TESTING=OFF
 
-      - name: Build crispasr
-        run: cmake --build build --config Release --target crispasr -j
+      - name: Build CLI executable only
+        shell: pwsh
+        run: |
+          $targets = ninja -C build -t targets all
+          if ($targets -match "^crispasr-cli:") {
+            $target = "crispasr-cli"
+          } elseif ($targets -match "^crispasr:") {
+            $target = "crispasr"
+          } else {
+            Write-Host "Available targets:"
+            $targets | Select-String "crispasr"
+            exit 1
+          }
+          Write-Host "Building detected CLI target: $target"
+          cmake --build build --config Release --target $target -j
 
-      - name: Package executable and CUDA runtime DLLs
+      - name: Package executable, DLLs, and verify startup
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Get-ChildItem -Path build -Recurse -Include crispasr.exe, *.dll | Copy-Item -Destination dist/ -Force
-          Copy-Item -Path "$env:CUDA_PATH\bin\cudart64_12.dll" -Destination dist/ -Force
-          Copy-Item -Path "$env:CUDA_PATH\bin\cublas64_12.dll" -Destination dist/ -Force
-          Copy-Item -Path "$env:CUDA_PATH\bin\cublasLt64_12.dll" -Destination dist/ -Force
+          $cudaDlls = @("cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll", "curand64_10.dll")
+          foreach ($dll in $cudaDlls) {
+            $src = Join-Path "$env:CUDA_PATH\bin" $dll
+            if (Test-Path $src) { Copy-Item -Path $src -Destination dist/ -Force }
+          }
+          Get-ChildItem dist/
           .\dist\crispasr.exe --version
 
       - name: Upload zip artifact
