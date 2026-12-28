@@ -21,7 +21,7 @@ jobs:
       - name: Setup MSVC developer environment
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Configure CMake (CUDA + No AVX2/FMA)
+      - name: Configure CMake (CUDA + No AVX2/FMA, No Tests)
         run: |
           cmake -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
@@ -29,10 +29,12 @@ jobs:
             -DGGML_NATIVE=OFF `
             -DGGML_AVX2=OFF `
             -DGGML_FMA=OFF `
-            -DCMAKE_CUDA_ARCHITECTURES=61
+            -DCMAKE_CUDA_ARCHITECTURES=61 `
+            -DWHISPER_BUILD_TESTS=OFF `
+            -DBUILD_TESTING=OFF
 
       - name: Build crispasr
-        run: cmake --build build --config Release -j
+        run: cmake --build build --config Release --target crispasr -j
 
       - name: Package executable and CUDA runtime DLLs
         shell: pwsh
