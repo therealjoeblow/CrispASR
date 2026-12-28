@@ -1,0 +1,51 @@
+name: Build Windows CUDA + Non-AVX2 CPU
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows-cuda-legacy:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup CUDA 12.6
+        uses: Jimver/cuda-toolkit@v0.2.21
+        with:
+          cuda: '12.6.0'
+          sub-packages: '["nvcc","cudart","cublas","cublas_dev","curand","curand_dev"]'
+
+      - name: Setup MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure CMake (CUDA + No AVX2/FMA)
+        run: |
+          cmake -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DGGML_CUDA=ON `
+            -DGGML_NATIVE=OFF `
+            -DGGML_AVX2=OFF `
+            -DGGML_FMA=OFF `
+            -DCMAKE_CUDA_ARCHITECTURES=61
+
+      - name: Build crispasr CLI
+        run: cmake --build build --config Release --target crispasr-cli -j
+
+      - name: Package executable and CUDA runtime DLLs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem -Path build -Recurse -Include crispasr.exe, *.dll | Copy-Item -Destination dist/ -Force
+          Copy-Item -Path "$env:CUDA_PATH\bin\cudart64_12.dll" -Destination dist/ -Force
+          Copy-Item -Path "$env:CUDA_PATH\bin\cublas64_12.dll" -Destination dist/ -Force
+          Copy-Item -Path "$env:CUDA_PATH\bin\cublasLt64_12.dll" -Destination dist/ -Force
+          .\dist\crispasr.exe --version
+
+      - name: Upload zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: crispasr-windows-x86_64-cuda126-legacycpu
+          path: dist/*
