@@ -1,4 +1,4 @@
-name: Build Windows CUDA + Non-AVX2 CPU
+name: Build Windows CUDA + Non-AVX2 CPU (Portable)
 
 on:
   workflow_dispatch:
@@ -21,26 +21,30 @@ jobs:
       - name: Setup MSVC developer environment
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Disable AVX2/FMA in CrispASR CMakeLists and configure CMake
+      - name: Make binary portable (Strip AVX2 & force ignore CPU ISA check)
         shell: pwsh
         run: |
-          $cmakeText = Get-Content CMakeLists.txt -Raw
-          # Detect any CrispASR-specific AVX2/FMA/LEGACY CMake options
-          $extraFlags = @()
-          foreach ($m in [regex]::Matches($cmakeText, 'option\(\s*(CRISPASR_[A-Z0-9_]*(?:AVX|FMA|SIMD|NATIVE|LEGACY)[A-Z0-9_]*)\s+"[^"]*"\s+(ON|OFF)')) {
-            $optName = $m.Groups[1].Value
-            $defaultVal = $m.Groups[2].Value
-            if ($optName -match 'LEGACY') {
-              $extraFlags += "-D$optName=ON"
-            } elseif ($defaultVal -eq 'ON') {
-              $extraFlags += "-D$optName=OFF"
+          # 1. Strip /arch:AVX2 and /arch:AVX512 from ALL CMakeLists.txt and .cmake files
+          Get-ChildItem -Recurse -Include CMakeLists.txt, *.cmake | ForEach-Object {
+            $t = Get-Content $_.FullName -Raw
+            if ($t -match '/arch:AVX(?:2|512)') {
+              Write-Host "Stripping /arch:AVX2 from $($_.FullName)"
+              Set-Content $_.FullName ($t -replace '/arch:AVX(?:2|512)', '') -NoNewline
             }
           }
-          # Strip any hardcoded MSVC /arch:AVX2 or /arch:AVX512 flags from CMakeLists.txt
-          $cmakeText = $cmakeText -replace '/arch:AVX(?:2|512)', ''
-          Set-Content CMakeLists.txt $cmakeText -NoNewline
 
-          Write-Host "Detected CrispASR SIMD flags: $($extraFlags -join ' ')"
+          # 2. Force std::getenv("CRISPASR_IGNORE_CPU_ISA") to evaluate truthy ("1") in C++
+          Get-ChildItem -Recurse -Include *.cpp, *.c, *.h, *.hpp | ForEach-Object {
+            $c = Get-Content $_.FullName -Raw
+            if ($c -match 'CRISPASR_IGNORE_CPU_ISA') {
+              Write-Host "Patching startup ISA check in $($_.FullName)"
+              $c = $c -replace '(?:std::)?getenv\s*\(\s*"CRISPASR_IGNORE_CPU_ISA"\s*\)', '"1"'
+              Set-Content $_.FullName $c -NoNewline
+            }
+          }
+
+      - name: Configure CMake (CUDA 12.6 + No AVX2/FMA/AVX512, No Tests)
+        run: |
           cmake -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DGGML_CUDA=ON `
@@ -52,8 +56,7 @@ jobs:
             -DCMAKE_CUDA_ARCHITECTURES=61 `
             -DCRISPASR_BUILD_TESTS=OFF `
             -DWHISPER_BUILD_TESTS=OFF `
-            -DBUILD_TESTING=OFF `
-            @extraFlags
+            -DBUILD_TESTING=OFF
 
       - name: Build CLI executable only
         shell: pwsh
@@ -71,7 +74,7 @@ jobs:
           Write-Host "Building detected CLI target: $target"
           cmake --build build --config Release --target $target -j
 
-      - name: Package executable, DLLs, and verify startup
+      - name: Package executable, DLLs, and verify portable startup
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
@@ -81,11 +84,11 @@ jobs:
             $src = Join-Path "$env:CUDA_PATH\bin" $dll
             if (Test-Path $src) { Copy-Item -Path $src -Destination dist/ -Force }
           }
-          Get-ChildItem dist/
+          Remove-Item Env:CRISPASR_IGNORE_CPU_ISA -ErrorAction SilentlyContinue
           .\dist\crispasr.exe --version
 
       - name: Upload zip artifact
         uses: actions/upload-artifact@v4
         with:
-          name: crispasr-windows-x86_64-cuda126-legacycpu
+          name: crispasr-windows-x86_64-cuda126-legacycpu-portable
           path: dist/*
