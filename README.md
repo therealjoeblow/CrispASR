@@ -1,4 +1,4 @@
-# CrispASR
+# CrispASR CUDA + Non-AVX2 CPU (Portable)
 
 ---------------
 
