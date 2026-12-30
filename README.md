@@ -10,6 +10,28 @@
 
 -----------------
 
+**This fork is based off the official CrispASR v0.8.61 release published mid-December 2026. For more info on that release see:**
+
+**https://github.com/CrispStrobe/CrispASR/releases/tag/v0.8.61**
+
+-----------------
+
+**Installation/Use instructions:**
+
+1. Close Subtitle Edit
+
+2. Navigate to your CrispASR folder, typically:
+
+   C:\Users\YourUserName\AppData\Roaming\Subtitle Edit\CrispASR
+
+3. Delete all of the files in that folder, but (if it exists) leave the "models" sub-folder alone.
+
+3. Unzip all of the files from this zip into that folder ensuring they are not nested in another subfolder.
+
+5. Restart Subtitle Edit and run the subtitle aligner (Tools -> Improve Time Codes)
+
+-----------------
+
 **One C++ binary, 154 backends — 73 of them TTS engines — plus multilingual text translation, zero Python dependencies.**
 
 CrispASR started as a fork of [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and extends that base into a **unified speech engine** called `crispasr`, backed by full ggml C++ runtimes for major open-weights ASR *and* TTS architectures. One build, one binary, one consistent CLI — pick the backend at the command line or let CrispASR auto-detect it from your GGUF file. See [Text-to-Speech](#text-to-speech-models) for the TTS side.
