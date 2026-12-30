@@ -8,6 +8,8 @@
 
 **In this build I coupled CUDA support to run on Nvidia GPU's (I have an older GTX 1060 6gb, but this should support all models from the to current as of Dec 2026) along with legacy CPU support that does not require AVX2.**
 
+**-=NOTE: This is for Windows 10/11 x64 Only=-**
+
 -----------------
 
 **This fork is based off the official CrispASR v0.8.61 release published mid-December 2026. For more info on that release see:**
