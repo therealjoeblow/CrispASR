@@ -4,9 +4,9 @@
 
 **The REAL Joe Blow:**
 
-**This is my own fork of the CrispASR main code which (even though it supports GPU processing) requires a CPU with AVX2 suppport to run.  I wanted to use CrispASR in Subtitle Edit to align subtitles with the audio track. However, since I have an older Intel i7 3770k Ivy Bridge processor without that instruction set, the binaries bundled with Subtitle Edit would crash when trying to run.  The only alternate option currently available was to download the legacy version of CrispASR, but that runs entirely on the CPU and does not utilize the GPU, and is therefore very slow.**
+This is my own fork of the CrispASR main code which (even though it supports GPU processing) requires a CPU with AVX2 suppport to run.  I wanted to use CrispASR in Subtitle Edit to align subtitles with the audio track. However, since I have an older Intel i7 3770k Ivy Bridge processor without that instruction set, the binaries bundled with Subtitle Edit would crash when trying to run.  The only alternate option currently available was to download the legacy version of CrispASR, but that runs entirely on the CPU and does not utilize the GPU, and is therefore very slow.
 
-**In this build I coupled CUDA support to run on Nvidia GPU's (I have an older GTX 1060 6gb, but this should support all models from the to current as of Dec 2026) along with legacy CPU support that does not require AVX2.**
+In this build I coupled CUDA support to run on Nvidia GPU's (I have an older GTX 1060 6gb, but this should support all models from the to current as of Dec 2026) along with legacy CPU support that does not require AVX2.
 
 **-=NOTE: This is for Windows 10/11 x64 Only=-**
 
