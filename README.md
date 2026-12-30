@@ -1,5 +1,15 @@
 # CrispASR
 
+---------------
+
+**The REAL Joe Blow:**
+
+**This is my own fork of the CrispASR main code which (even though it supports GPU processing) requires a CPU with AVX2 suppport to run.  I wanted to use CrispASR in Subtitle Edit to align subtitles with the audio track. However, since I have an older Intel i7 3770k Ivy Bridge processor without that instruction set, the binaries bundled with Subtitle Edit would crash when trying to run.  The only alternate option currently available was to download the legacy version of CrispASR, but that runs entirely on the CPU and does not utilize the GPU, and is therefore very slow.**
+
+**In this build I coupled CUDA support to run on Nvidia GPU's (I have an older GTX 1060 6gb, but this should support all models from the to current as of Dec 2026) along with legacy CPU support that does not require AVX2.**
+
+-----------------
+
 **One C++ binary, 154 backends — 73 of them TTS engines — plus multilingual text translation, zero Python dependencies.**
 
 CrispASR started as a fork of [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and extends that base into a **unified speech engine** called `crispasr`, backed by full ggml C++ runtimes for major open-weights ASR *and* TTS architectures. One build, one binary, one consistent CLI — pick the backend at the command line or let CrispASR auto-detect it from your GGUF file. See [Text-to-Speech](#text-to-speech-models) for the TTS side.
